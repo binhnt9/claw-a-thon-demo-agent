@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quản lý Kế hoạch Tài chính</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#f0f4f8;color:#1a202c;font-size:14px}
+  .app{max-width:860px;margin:0 auto;padding:20px 16px 60px}
+
+  /* Header */
+  .header{background:linear-gradient(135deg,#1a365d,#2b6cb0);border-radius:12px;padding:22px 24px;margin-bottom:20px;color:#fff}
+  .header h1{font-size:20px;font-weight:700;margin-bottom:4px}
+  .header p{font-size:12px;opacity:.8}
+
+  /* Global settings */
+  .global-card{background:#fff;border-radius:10px;padding:16px 20px;margin-bottom:16px;
+               box-shadow:0 1px 4px rgba(0,0,0,.07);display:flex;gap:24px;flex-wrap:wrap;align-items:center}
+  .global-card label{font-size:12px;color:#718096;display:block;margin-bottom:4px}
+  .global-card input{border:1px solid #e2e8f0;border-radius:6px;padding:7px 10px;font-size:14px;width:180px}
+  .global-card input:focus{outline:none;border-color:#2b6cb0}
+
+  /* Summary bar */
+  .summary{background:#fff;border-radius:10px;padding:14px 20px;margin-bottom:20px;
+           box-shadow:0 1px 4px rgba(0,0,0,.07);display:flex;gap:0;flex-wrap:wrap}
+  .sum-item{flex:1;min-width:140px;padding:8px 16px;border-right:1px solid #f0f4f8}
+  .sum-item:last-child{border-right:none}
+  .sum-label{font-size:11px;color:#718096;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
+  .sum-value{font-size:18px;font-weight:700;color:#1a365d}
+  .sum-value.warn{color:#c05621}
+  .sum-value.ok{color:#2f855a}
+  .sum-bar-wrap{width:100%;padding:10px 16px 6px;border-top:1px solid #f0f4f8}
+  .sum-bar-bg{background:#e2e8f0;border-radius:4px;height:8px;overflow:hidden}
+  .sum-bar-fill{height:8px;border-radius:4px;transition:width .4s}
+
+  /* Plans grid */
+  .plans-grid{display:flex;flex-direction:column;gap:14px}
+
+  /* Plan card */
+  .plan-card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.07);
+             border:2px solid transparent;transition:border-color .2s;overflow:hidden}
+  .plan-card.disabled{opacity:.55}
+  .plan-header{display:flex;align-items:center;padding:14px 16px;cursor:pointer;gap:10px;
+               background:#fafbfc;border-bottom:1px solid #f0f4f8}
+  .plan-icon{font-size:20px;width:32px;text-align:center}
+  .plan-name-display{font-weight:700;font-size:15px;flex:1}
+  .plan-dca-badge{font-size:12px;font-weight:600;padding:3px 10px;border-radius:12px;
+                  background:#ebf8ff;color:#2b6cb0;white-space:nowrap}
+  .plan-toggle{cursor:pointer;font-size:18px;line-height:1;background:none;border:none;color:#a0aec0}
+  .plan-toggle:hover{color:#e53e3e}
+
+  .plan-body{padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:540px){.plan-body{grid-template-columns:1fr}}
+
+  .field label{font-size:11px;color:#718096;margin-bottom:4px;display:block}
+  .field input,.field select,.field textarea{
+    width:100%;border:1px solid #e2e8f0;border-radius:6px;padding:8px 10px;font-size:13px;
+    background:#fff;color:#1a202c;font-family:inherit}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:#2b6cb0}
+  .field textarea{resize:none;height:54px;font-size:12px}
+  .field.full{grid-column:1/-1}
+  .field.purchase-only{display:none}
+  .field.purchase-only.show{display:block}
+
+  /* DCA result */
+  .dca-result{grid-column:1/-1;background:#ebf8ff;border-radius:8px;padding:12px 14px;
+              display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start}
+  .dca-stat{flex:1;min-width:120px}
+  .dca-stat .lbl{font-size:10px;color:#2b6cb0;text-transform:uppercase;margin-bottom:2px}
+  .dca-stat .val{font-size:16px;font-weight:700;color:#1a365d}
+  .dca-stat .sub{font-size:11px;color:#718096}
+
+  /* Purchase extras */
+  .loan-info{grid-column:1/-1;background:#f0fff4;border-radius:8px;padding:12px 14px}
+  .loan-info .lbl{font-size:11px;color:#276749;margin-bottom:6px;font-weight:600}
+  .loan-row{display:flex;gap:20px;flex-wrap:wrap}
+  .loan-stat .l{font-size:10px;color:#718096}
+  .loan-stat .v{font-size:14px;font-weight:700;color:#276749}
+
+  /* DCA frequency radio */
+  .freq-group{display:flex;gap:6px;margin-top:2px}
+  .freq-group label{display:flex;align-items:center;gap:4px;cursor:pointer;
+                    padding:5px 10px;border:1px solid #e2e8f0;border-radius:6px;font-size:12px}
+  .freq-group label:has(input:checked){background:#2b6cb0;color:#fff;border-color:#2b6cb0}
+  .freq-group input{display:none}
+
+  /* Buttons */
+  .btn{cursor:pointer;border:none;border-radius:7px;padding:9px 16px;font-size:13px;
+       font-weight:600;font-family:inherit;transition:.15s}
+  .btn-primary{background:#2b6cb0;color:#fff}
+  .btn-primary:hover{background:#2c5282}
+  .btn-success{background:#276749;color:#fff}
+  .btn-success:hover{background:#22543d}
+  .btn-danger{background:#fff;color:#e53e3e;border:1px solid #fed7d7;font-size:12px;padding:5px 10px}
+  .btn-danger:hover{background:#fff5f5}
+  .btn-ghost{background:#f7fafc;color:#4a5568;border:1px solid #e2e8f0}
+  .btn-ghost:hover{background:#e2e8f0}
+
+  .actions{display:flex;gap:10px;align-items:center;justify-content:space-between;
+           background:#fff;border-top:1px solid #e2e8f0;padding:14px 20px;
+           position:sticky;bottom:0;border-radius:0 0 10px 10px;flex-wrap:wrap}
+  .actions-left{display:flex;gap:10px}
+
+  /* Enable toggle switch */
+  .switch{position:relative;display:inline-block;width:36px;height:20px}
+  .switch input{display:none}
+  .slider{position:absolute;cursor:pointer;inset:0;background:#e2e8f0;border-radius:20px;transition:.2s}
+  .slider:before{content:'';position:absolute;width:14px;height:14px;left:3px;bottom:3px;
+                 background:#fff;border-radius:50%;transition:.2s}
+  input:checked+.slider{background:#2b6cb0}
+  input:checked+.slider:before{transform:translateX(16px)}
+
+  /* Risk table */
+  .risk-section{background:#fff;border-radius:10px;padding:16px 20px;margin-top:16px;
+                box-shadow:0 1px 4px rgba(0,0,0,.07)}
+  .risk-section h3{font-size:14px;color:#742a2a;margin-bottom:12px}
+  .risk-table{width:100%;border-collapse:collapse;font-size:12px}
+  .risk-table th{padding:7px 8px;background:#fff5f5;color:#742a2a;text-align:left;font-size:11px}
+  .risk-table td{padding:7px 8px;border-bottom:1px solid #f7fafc;vertical-align:top}
+
+  /* Toast */
+  .toast{position:fixed;bottom:24px;right:24px;background:#1a365d;color:#fff;padding:10px 18px;
+         border-radius:8px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:99}
+  .toast.show{opacity:1}
+
+  .info{font-size:11px;color:#718096;margin-top:4px;line-height:1.5}
+  .section-title{font-size:13px;font-weight:700;color:#4a5568;margin:20px 0 10px;
+                 padding-bottom:6px;border-bottom:2px solid #e2e8f0}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>📋 Quản lý Kế hoạch Tài chính</h1>
+    <p>Điền thông tin → hệ thống tính DCA tự động → Lưu file → Báo cáo email cập nhật theo</p>
+  </div>
+
+  <!-- Global settings -->
+  <div class="global-card">
+    <div>
+      <label>Thu nhập hàng tháng (₫)</label>
+      <input type="text" id="monthly_income" placeholder="vd: 150,000,000"
+             oninput="updateSummary()" onblur="fmtField(this)">
+    </div>
+    <div>
+      <label>Lãi suất kỳ vọng (%/năm)</label>
+      <input type="number" id="annual_return" value="10" min="1" max="30" step="0.5"
+             oninput="recalcAll()">
+    </div>
+    <div class="info" style="flex:1">
+      Lãi suất áp dụng cho <strong>tất cả</strong> kế hoạch.<br>
+      Đề xuất: 8–10% (danh mục cổ phiếu+quỹ), 6–8% (trái phiếu), 5–7% (tiền gửi).
+    </div>
+  </div>
+
+  <!-- Summary bar -->
+  <div class="summary" id="summary-bar">
+    <div class="sum-item">
+      <div class="sum-label">Tổng DCA/tháng</div>
+      <div class="sum-value" id="s-total">—</div>
+    </div>
+    <div class="sum-item">
+      <div class="sum-label">% Thu nhập</div>
+      <div class="sum-value" id="s-pct">—</div>
+    </div>
+    <div class="sum-item">
+      <div class="sum-label">Số kế hoạch</div>
+      <div class="sum-value" id="s-count">—</div>
+    </div>
+    <div class="sum-item">
+      <div class="sum-label">Tổng trả nợ/tháng</div>
+      <div class="sum-value" id="s-debt">—</div>
+    </div>
+    <div class="sum-bar-wrap" style="width:100%">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#718096;margin-bottom:4px">
+        <span>Tỷ lệ tiết kiệm so với thu nhập</span>
+        <span id="s-bar-label">—</span>
+      </div>
+      <div class="sum-bar-bg">
+        <div class="sum-bar-fill" id="s-bar" style="width:0%;background:#2b6cb0"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Plans list -->
+  <div class="section-title">Danh sách kế hoạch</div>
+  <div class="plans-grid" id="plans-grid"></div>
+
+  <!-- Add plan -->
+  <button class="btn btn-ghost" style="margin-top:14px;width:100%;padding:12px"
+          onclick="addPlan()">+ Thêm kế hoạch mới</button>
+
+  <!-- Risk section -->
+  <div class="risk-section" id="risk-section" style="display:none">
+    <h3>⚠️ Đánh giá rủi ro dòng tiền tổng hợp</h3>
+    <table class="risk-table" id="risk-table">
+      <tr>
+        <th>Mức</th><th>Rủi ro</th><th>Tác động</th><th>Biện pháp</th>
+      </tr>
+    </table>
+  </div>
+
+  <!-- Sticky actions -->
+  <div class="actions">
+    <div class="actions-left">
+      <button class="btn btn-ghost" onclick="loadFile()">📂 Tải plan_config.json</button>
+      <input type="file" id="file-input" accept=".json" style="display:none" onchange="onFileLoad(event)">
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-success" onclick="saveConfig()">💾 Lưu plan_config.json</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+let plans = [
+  { id:'edu_fund', name:'Quỹ Học Vấn', icon:'🎓', type:'savings',
+    target_vnd:4200000000, years:18, dca_frequency:'monthly',
+    current_value_vnd:0, enabled:true, notes:'Tích lũy cho con học đại học' },
+  { id:'house', name:'Mua Nhà', icon:'🏠', type:'purchase',
+    target_vnd:20000000000, years:10, down_payment_pct:30,
+    loan_rate_pct:9, loan_years:20, dca_frequency:'monthly',
+    current_value_vnd:0, enabled:true, notes:'Nhà mục tiêu' },
+  { id:'car', name:'Mua Xe', icon:'🚗', type:'purchase',
+    target_vnd:4000000000, years:5, down_payment_pct:30,
+    loan_rate_pct:9, loan_years:5, dca_frequency:'monthly',
+    current_value_vnd:0, enabled:true, notes:'SUV hạng sang' },
+];
+
+let openCards = new Set(['edu_fund','house','car']);
+
+// ─── Calculations ─────────────────────────────────────────────────────────────
+function getRate() {
+  return (parseFloat(document.getElementById('annual_return').value) || 10) / 100;
+}
+
+function calcDCA(plan) {
+  const rate = getRate();
+  const freqMap = { weekly:52, monthly:12, quarterly:4 };
+  const ppy = freqMap[plan.dca_frequency] || 12;
+  const r   = rate / ppy;
+  const n   = plan.years * ppy;
+
+  let target = plan.target_vnd;
+  if (plan.type === 'purchase') {
+    target = plan.target_vnd * (plan.down_payment_pct||30) / 100;
+  }
+
+  const fvCurrent = plan.current_value_vnd * Math.pow(1+r, n);
+  const fvNeeded  = Math.max(0, target - fvCurrent);
+
+  if (fvNeeded <= 0) return 0;
+  const pmt = r === 0 ? fvNeeded/n : fvNeeded * r / (Math.pow(1+r,n) - 1);
+  return pmt; // per period (week/month/quarter)
+}
+
+function dcaMonthly(plan) {
+  const pmt = calcDCA(plan);
+  const freqMap = { weekly:52/12, monthly:1, quarterly:1/3 };
+  return pmt * (freqMap[plan.dca_frequency] || 1);
+}
+
+function calcLoanInstall(plan) {
+  if (plan.type !== 'purchase') return 0;
+  const loanAmt  = plan.target_vnd * (1 - (plan.down_payment_pct||30)/100);
+  const r        = (plan.loan_rate_pct||9) / 100 / 12;
+  const n        = (plan.loan_years||20) * 12;
+  return loanAmt * r / (1 - Math.pow(1+r,-n));
+}
+
+function fmtVND(n) {
+  if (n === 0) return '0';
+  if (n >= 1e9) return (n/1e9).toFixed(1).replace(/\.0$/,'') + ' tỷ';
+  if (n >= 1e6) return Math.round(n/1e6) + ' triệu';
+  return Math.round(n).toLocaleString('vi-VN');
+}
+
+function fmtVNDFull(n) {
+  return Math.round(n).toLocaleString('vi-VN') + ' ₫';
+}
+
+function parseNum(s) {
+  return parseFloat((s+'').replace(/[^\d\.]/g,'')) || 0;
+}
+
+function fmtField(el) {
+  const n = parseNum(el.value);
+  if (n) el.value = n.toLocaleString('vi-VN');
+}
+
+function fmtInput(el) {
+  const raw = el.value.replace(/\D/g,'');
+  el.value = raw ? parseInt(raw).toLocaleString('vi-VN') : '';
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function renderPlans() {
+  const grid = document.getElementById('plans-grid');
+  grid.innerHTML = '';
+  plans.forEach(p => grid.appendChild(buildCard(p)));
+  updateSummary();
+}
+
+function buildCard(p) {
+  const card = document.createElement('div');
+  card.className = 'plan-card' + (p.enabled ? '' : ' disabled');
+  card.id = 'card-' + p.id;
+
+  const pmt       = calcDCA(p);
+  const monthly   = dcaMonthly(p);
+  const freqLabel = {weekly:'tuần',monthly:'tháng',quarterly:'quý'}[p.dca_frequency]||'tháng';
+  const badge     = p.enabled ? `${fmtVND(pmt)}/${freqLabel}` : 'Tắt';
+  const isOpen    = openCards.has(p.id);
+
+  const isPurchase = p.type === 'purchase';
+
+  card.innerHTML = `
+  <div class="plan-header" onclick="toggleCard('${p.id}')">
+    <span class="plan-icon">${p.icon||'📌'}</span>
+    <span class="plan-name-display">${p.name}</span>
+    <span class="plan-dca-badge">${badge}</span>
+    <label class="switch" onclick="event.stopPropagation()">
+      <input type="checkbox" ${p.enabled?'checked':''} onchange="toggleEnable('${p.id}',this.checked)">
+      <span class="slider"></span>
+    </label>
+  </div>
+
+  <div class="plan-body" id="body-${p.id}" style="display:${isOpen?'grid':'none'}">
+
+    <div class="field">
+      <label>Icon</label>
+      <input type="text" value="${p.icon||''}" maxlength="4"
+             oninput="setProp('${p.id}','icon',this.value);document.querySelector('#card-${p.id} .plan-icon').textContent=this.value">
+    </div>
+    <div class="field">
+      <label>Tên kế hoạch</label>
+      <input type="text" value="${p.name}"
+             oninput="setProp('${p.id}','name',this.value);document.querySelector('#card-${p.id} .plan-name-display').textContent=this.value">
+    </div>
+
+    <div class="field">
+      <label>Loại kế hoạch</label>
+      <select onchange="setProp('${p.id}','type',this.value);togglePurchaseFields('${p.id}',this.value==='purchase');updateCard('${p.id}')">
+        <option value="savings" ${p.type==='savings'?'selected':''}>💰 Tích lũy (savings)</option>
+        <option value="purchase" ${p.type==='purchase'?'selected':''}>🏷️ Mua tài sản (purchase)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>DCA theo</label>
+      <div class="freq-group">
+        ${['weekly','monthly','quarterly'].map(f=>`
+          <label><input type="radio" name="freq_${p.id}" value="${f}"
+            ${p.dca_frequency===f?'checked':''}
+            onchange="setProp('${p.id}','dca_frequency',this.value);updateCard('${p.id}')">
+          ${{weekly:'Tuần',monthly:'Tháng',quarterly:'Quý'}[f]}</label>`).join('')}
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Mục tiêu (₫)</label>
+      <input type="text" value="${p.target_vnd.toLocaleString('vi-VN')}"
+             oninput="fmtInput(this);setProp('${p.id}','target_vnd',parseNum(this.value));updateCard('${p.id}')"
+             placeholder="vd: 4,200,000,000">
+    </div>
+    <div class="field">
+      <label>Thời hạn (năm)</label>
+      <input type="number" value="${p.years}" min="1" max="40"
+             oninput="setProp('${p.id}','years',+this.value);updateCard('${p.id}')">
+    </div>
+
+    <div class="field">
+      <label>Vốn hiện có (₫) <span style="color:#2b6cb0;font-weight:600">← cập nhật thực tế hàng tháng</span></label>
+      <input type="text" value="${p.current_value_vnd.toLocaleString('vi-VN')}"
+             oninput="fmtInput(this);setProp('${p.id}','current_value_vnd',parseNum(this.value));updateCard('${p.id}')"
+             placeholder="Số tiền đang tích lũy được">
+    </div>
+
+    <div class="field purchase-only ${isPurchase?'show':''}">
+      <label>Tỷ lệ trả trước (%)</label>
+      <input type="number" value="${p.down_payment_pct||30}" min="10" max="80"
+             oninput="setProp('${p.id}','down_payment_pct',+this.value);updateCard('${p.id}')">
+    </div>
+    <div class="field purchase-only ${isPurchase?'show':''}">
+      <label>Lãi vay ngân hàng (%/năm)</label>
+      <input type="number" value="${p.loan_rate_pct||9}" min="1" max="25" step="0.5"
+             oninput="setProp('${p.id}','loan_rate_pct',+this.value);updateCard('${p.id}')">
+    </div>
+    <div class="field purchase-only ${isPurchase?'show':''}">
+      <label>Kỳ hạn vay (năm)</label>
+      <input type="number" value="${p.loan_years||20}" min="1" max="30"
+             oninput="setProp('${p.id}','loan_years',+this.value);updateCard('${p.id}')">
+    </div>
+
+    <div class="field full">
+      <label>Ghi chú</label>
+      <textarea oninput="setProp('${p.id}','notes',this.value)">${p.notes||''}</textarea>
+    </div>
+
+    <!-- DCA result -->
+    <div class="dca-result" id="dca-result-${p.id}"></div>
+
+    <!-- Loan info (purchase) -->
+    <div class="loan-info" id="loan-info-${p.id}" style="display:${isPurchase?'block':'none'}"></div>
+
+    <div class="field full" style="text-align:right">
+      <button class="btn btn-danger" onclick="deletePlan('${p.id}')">🗑 Xoá kế hoạch</button>
+    </div>
+  </div>`;
+
+  updateCardResult(p);
+  return card;
+}
+
+function updateCardResult(p) {
+  const pmt      = calcDCA(p);
+  const monthly  = dcaMonthly(p);
+  const freqLabel= {weekly:'tuần',monthly:'tháng',quarterly:'quý'}[p.dca_frequency]||'tháng';
+  const fv18     = estimateFV(p);
+
+  const resEl = document.getElementById('dca-result-' + p.id);
+  if (!resEl) return;
+  resEl.innerHTML = `
+    <div class="dca-stat">
+      <div class="lbl">Cần DCA / ${freqLabel}</div>
+      <div class="val">${fmtVND(pmt)}</div>
+      <div class="sub">≈ ${fmtVND(monthly)}/tháng</div>
+    </div>
+    <div class="dca-stat">
+      <div class="lbl">Mục tiêu tích lũy</div>
+      <div class="val">${fmtVND(p.type==='purchase'?p.target_vnd*(p.down_payment_pct||30)/100:p.target_vnd)}</div>
+      <div class="sub">${p.type==='purchase'?Math.round(p.down_payment_pct||30)+'% trả trước':'Toàn bộ'}</div>
+    </div>
+    <div class="dca-stat">
+      <div class="lbl">Ước tính sau ${p.years} năm</div>
+      <div class="val">${fmtVND(fv18)}</div>
+      <div class="sub">Tăng trưởng ${(getRate()*100).toFixed(0)}%/năm</div>
+    </div>
+    ${p.current_value_vnd>0?`<div class="dca-stat">
+      <div class="lbl">Vốn đang có</div>
+      <div class="val" style="color:#2f855a">${fmtVND(p.current_value_vnd)}</div>
+      <div class="sub">Giảm DCA tương ứng</div>
+    </div>`:''}`;
+
+  // Badge
+  const badge = document.querySelector('#card-' + p.id + ' .plan-dca-badge');
+  if (badge) badge.textContent = p.enabled ? `${fmtVND(pmt)}/${freqLabel}` : 'Tắt';
+
+  // Loan info
+  const loanEl = document.getElementById('loan-info-' + p.id);
+  if (loanEl) {
+    if (p.type === 'purchase') {
+      const install = calcLoanInstall(p);
+      const loanAmt = p.target_vnd * (1 - (p.down_payment_pct||30)/100);
+      loanEl.style.display = 'block';
+      loanEl.innerHTML = `
+        <div class="lbl">💳 Sau khi mua: Vay ngân hàng ${fmtVND(loanAmt)} / ${p.loan_years||20} năm</div>
+        <div class="loan-row">
+          <div class="loan-stat"><div class="l">Số tiền vay</div><div class="v">${fmtVND(loanAmt)}</div></div>
+          <div class="loan-stat"><div class="l">Trả hàng tháng</div><div class="v">${fmtVND(install)}/tháng</div></div>
+          <div class="loan-stat"><div class="l">Lãi suất</div><div class="v">${p.loan_rate_pct||9}%/năm</div></div>
+          <div class="loan-stat"><div class="l">Kỳ hạn</div><div class="v">${p.loan_years||20} năm</div></div>
+        </div>`;
+    } else {
+      loanEl.style.display = 'none';
+    }
+  }
+}
+
+function estimateFV(p) {
+  const rate = getRate();
+  const r = rate/12, n = p.years*12;
+  const pmt = dcaMonthly(p);
+  const fvPmt = pmt * (Math.pow(1+r,n)-1) / r;
+  const fvCurrent = p.current_value_vnd * Math.pow(1+r,n);
+  return fvPmt + fvCurrent;
+}
+
+// ─── Card helpers ─────────────────────────────────────────────────────────────
+function toggleCard(id) {
+  const body = document.getElementById('body-' + id);
+  if (!body) return;
+  if (openCards.has(id)) { openCards.delete(id); body.style.display='none'; }
+  else { openCards.add(id); body.style.display='grid'; }
+}
+
+function togglePurchaseFields(id, show) {
+  const card = document.getElementById('card-' + id);
+  if (!card) return;
+  card.querySelectorAll('.purchase-only').forEach(el => {
+    el.classList.toggle('show', show);
+  });
+  const loanEl = document.getElementById('loan-info-' + id);
+  if (loanEl) loanEl.style.display = show ? 'block' : 'none';
+}
+
+function toggleEnable(id, val) {
+  const p = plans.find(x=>x.id===id);
+  if (p) { p.enabled = val; document.getElementById('card-'+id).className = 'plan-card'+(val?'':' disabled'); }
+  updateSummary();
+}
+
+function setProp(id, key, val) {
+  const p = plans.find(x=>x.id===id);
+  if (p) p[key] = val;
+}
+
+function updateCard(id) {
+  const p = plans.find(x=>x.id===id);
+  if (p) { updateCardResult(p); updateSummary(); }
+}
+
+// ─── Summary ──────────────────────────────────────────────────────────────────
+function updateSummary() {
+  const enabled  = plans.filter(p=>p.enabled);
+  const totalDCA = enabled.reduce((s,p)=>s+dcaMonthly(p),0);
+  const totalDebt= enabled.reduce((s,p)=>s+calcLoanInstall(p),0);
+  const income   = parseNum(document.getElementById('monthly_income').value)||0;
+  const pct      = income>0 ? (totalDCA/income*100) : 0;
+
+  document.getElementById('s-total').textContent = fmtVND(totalDCA)+'/tháng';
+  document.getElementById('s-count').textContent = enabled.length + ' kế hoạch';
+  document.getElementById('s-debt').textContent  = totalDebt>0 ? fmtVND(totalDebt)+'/tháng' : '—';
+
+  const pctEl = document.getElementById('s-pct');
+  if (income>0) {
+    pctEl.textContent = pct.toFixed(0)+'%';
+    pctEl.className = 'sum-value ' + (pct>40?'warn':(pct>0?'ok':''));
+  } else {
+    pctEl.textContent = '—'; pctEl.className = 'sum-value';
+  }
+
+  const bar = document.getElementById('s-bar');
+  bar.style.width = Math.min(pct,100)+'%';
+  bar.style.background = pct>40?'#e53e3e':pct>25?'#f6ad55':'#2b6cb0';
+  document.getElementById('s-bar-label').textContent = income>0 ? pct.toFixed(0)+'% thu nhập' : 'Nhập thu nhập để tính';
+
+  updateRisks(totalDCA, totalDebt, income);
+}
+
+// ─── Risks ────────────────────────────────────────────────────────────────────
+function updateRisks(totalDCA, totalDebt, income) {
+  const sect = document.getElementById('risk-section');
+  const tb   = document.getElementById('risk-table');
+  if (!plans.filter(p=>p.enabled).length) { sect.style.display='none'; return; }
+  sect.style.display = 'block';
+
+  const total = totalDCA + totalDebt;
+  const pct   = income > 0 ? total/income*100 : 0;
+  const risky = income > 0 && pct > 50;
+
+  const rows = [
+    ['🔴','Lãi suất vay tăng','Mỗi +1%/năm → trả nợ tăng ~2–4 triệu','Chọn gói lãi cố định 3–5 năm đầu'],
+    ['🔴','Mất thu nhập đột ngột','Không đủ đóng DCA và trả nợ','Bảo hiểm nhân thọ ≥ 5 năm thu nhập; quỹ khẩn cấp 6 tháng'],
+    ['🟡','Thị trường sụt giảm 30–40%','Danh mục tích lũy hụt vốn','Chuyển sang TP/tiền gửi 2 năm trước khi cần tiền'],
+    ['🟡','Lạm phát giá tài sản','BĐS/xe tăng 3–5%/năm → vượt kế hoạch','Đặt mục tiêu tích lũy dư 20%; review hàng năm'],
+    risky ? ['🔴',`Tổng chi ${pct.toFixed(0)}% thu nhập (NGUY HIỂM)`,
+             'Không đủ chi tiêu sinh hoạt, dễ phá kế hoạch',
+             'Giảm số kế hoạch, giãn thời gian, hoặc tăng thu nhập'] : null,
+  ].filter(Boolean);
+
+  const existing = tb.querySelectorAll('tr:not(:first-child)');
+  existing.forEach(r=>r.remove());
+  rows.forEach(([lvl,name,impact,fix])=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${lvl}</td><td><strong>${name}</strong></td><td>${impact}</td><td style="color:#276749">${fix}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+// ─── Add / Delete ─────────────────────────────────────────────────────────────
+let counter = 100;
+function addPlan() {
+  const id = 'plan_' + (++counter);
+  const p  = { id, name:'Kế hoạch mới', icon:'📌', type:'savings',
+               target_vnd:1000000000, years:10, dca_frequency:'monthly',
+               current_value_vnd:0, enabled:true, notes:'' };
+  plans.push(p);
+  openCards.add(id);
+  const grid = document.getElementById('plans-grid');
+  grid.appendChild(buildCard(p));
+  updateSummary();
+  toast('Đã thêm kế hoạch mới');
+}
+
+function deletePlan(id) {
+  if (!confirm('Xoá kế hoạch này?')) return;
+  plans = plans.filter(p=>p.id!==id);
+  const card = document.getElementById('card-'+id);
+  if (card) card.remove();
+  updateSummary();
+  toast('Đã xoá');
+}
+
+// ─── Recalc all ───────────────────────────────────────────────────────────────
+function recalcAll() {
+  plans.forEach(p=>updateCardResult(p));
+  updateSummary();
+}
+
+// ─── Save / Load ──────────────────────────────────────────────────────────────
+function buildConfig() {
+  return {
+    monthly_income_vnd: parseNum(document.getElementById('monthly_income').value),
+    annual_return_pct:  parseFloat(document.getElementById('annual_return').value)||10,
+    plans: plans.map(p=>({...p}))
+  };
+}
+
+function saveConfig() {
+  const cfg  = buildConfig();
+  const json = JSON.stringify(cfg, null, 2);
+  const blob = new Blob([json], {type:'application/json'});
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = 'plan_config.json';
+  a.click();
+  toast('✅ Đã tải plan_config.json – hãy thay thế file cũ trong thư mục outputs');
+}
+
+function loadFile() { document.getElementById('file-input').click(); }
+
+function onFileLoad(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const cfg = JSON.parse(ev.target.result);
+      if (cfg.monthly_income_vnd)
+        document.getElementById('monthly_income').value = cfg.monthly_income_vnd.toLocaleString('vi-VN');
+      if (cfg.annual_return_pct)
+        document.getElementById('annual_return').value = cfg.annual_return_pct;
+      if (Array.isArray(cfg.plans)) {
+        plans = cfg.plans;
+        openCards = new Set(plans.map(p=>p.id));
+        renderPlans();
+      }
+      toast('✅ Đã tải: ' + file.name);
+    } catch(err) { alert('Lỗi đọc file: ' + err); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), 2800);
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+renderPlans();
+</script>
+</body>
+</html>

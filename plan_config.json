@@ -1,0 +1,48 @@
+{
+  "monthly_income_vnd": 0,
+  "annual_return_pct": 10,
+  "plans": [
+    {
+      "id": "edu_fund",
+      "name": "Quỹ Học Vấn",
+      "icon": "🎓",
+      "type": "savings",
+      "target_vnd": 4200000000,
+      "years": 20,
+      "dca_frequency": "monthly",
+      "current_value_vnd": 630000000,
+      "enabled": true,
+      "notes": "Tích lũy cho con học đại học"
+    },
+    {
+      "id": "house",
+      "name": "Mua Nhà",
+      "icon": "🏠",
+      "type": "purchase",
+      "target_vnd": 20000000000,
+      "years": 15,
+      "down_payment_pct": 30,
+      "loan_rate_pct": 9,
+      "loan_years": 20,
+      "dca_frequency": "monthly",
+      "current_value_vnd": 2000000000,
+      "enabled": true,
+      "notes": "Nhà mục tiêu"
+    },
+    {
+      "id": "car",
+      "name": "Mua Xe",
+      "icon": "🚗",
+      "type": "purchase",
+      "target_vnd": 4000000000,
+      "years": 4,
+      "down_payment_pct": 30,
+      "loan_rate_pct": 9,
+      "loan_years": 5,
+      "dca_frequency": "monthly",
+      "current_value_vnd": 800000000,
+      "enabled": true,
+      "notes": "SUV hạng sang"
+    }
+  ]
+}
